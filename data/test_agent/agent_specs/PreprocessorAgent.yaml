@@ -1,0 +1,136 @@
+- agent:
+    class_name: PreprocessorAgent
+    doc: Cleans and preprocesses data by removing constant/duplicate columns, handling missing values, and applying log-transformation to the target.
+
+    attributes:
+      - name: dropped_constant
+        type: list
+        value: null
+        doc: List of constant columns removed.
+      - name: dropped_duplicate
+        type: list
+        value: null
+        doc: List of duplicate columns removed.
+
+    methods:
+      - name: remove_constant_columns
+        doc: Remove columns with variance below a threshold from train and test DataFrames.
+        inputs:
+          - name: train_df
+            value: pd.DataFrame
+            doc: Training DataFrame.
+          - name: test_df
+            value: pd.DataFrame
+            doc: Test DataFrame.
+          - name: threshold
+            value: 0.01
+            doc: Minimum standard deviation to keep a column.
+        outputs:
+          value: tuple
+          doc: (filtered_train, filtered_test, dropped_columns)
+        logic:
+          code: code/remove_constant_columns.py
+        test:
+          constraints: []
+
+      - name: remove_duplicate_columns
+        doc: Drop columns whose values are duplicated by another column in the training set.
+        inputs:
+          - name: train_df
+            value: pd.DataFrame
+            doc: Training DataFrame.
+          - name: test_df
+            value: pd.DataFrame
+            doc: Test DataFrame.
+        outputs:
+          value: tuple
+          doc: (filtered_train, filtered_test, dropped_columns)
+        logic:
+          code: code/remove_duplicate_columns.py
+        test:
+          constraints: []
+
+      - name: handle_missing_values
+        doc: Fill missing values in train and test DataFrames using zero, mean, or median strategy.
+        inputs:
+          - name: train_df
+            value: pd.DataFrame
+            doc: Training DataFrame.
+          - name: test_df
+            value: pd.DataFrame
+            doc: Test DataFrame.
+          - name: strategy
+            value: zero
+            doc: Fill strategy (zero, mean, or median).
+        outputs:
+          value: tuple
+          doc: (train_filled, test_filled)
+        logic:
+          code: code/handle_missing_values.py
+        test:
+          constraints:
+            - name: no_missing_after
+              value: true
+              check: code/check_no_missing.py
+              doc: Preprocessed data must have no missing values.
+
+      - name: log_transform_target
+        doc: Apply np.log1p to the target column to reduce skewness for regression.
+        inputs:
+          - name: df
+            value: pd.DataFrame
+            doc: Training DataFrame with target column.
+          - name: target_col
+            value: target
+            doc: Name of the target column.
+        outputs:
+          value: pd.DataFrame
+          doc: DataFrame with log-transformed target.
+        logic:
+          code: code/log_transform_target.py
+        test:
+          constraints: []
+
+      - name: recommend_preprocessing_strategy
+        doc: Use OpenAI API to recommend the best preprocessing pipeline based on data characteristics and issues found.
+        inputs:
+          - name: summary
+            value: dict
+            doc: Data summary statistics from EDAAgent.
+          - name: sparse_cols_count
+            value: 0
+            doc: Number of highly sparse columns detected.
+          - name: duplicate_cols_count
+            value: 0
+            doc: Number of duplicate columns detected.
+          - name: constant_cols_count
+            value: 0
+            doc: Number of constant/quasi-constant columns detected.
+          - name: task_description
+            value: ""
+            doc: The user's task description.
+        outputs:
+          value: str
+          doc: LLM-generated preprocessing strategy and ordered action plan.
+        logic:
+          code: code/recommend_preprocessing.py
+        test:
+          constraints: []
+
+    helpers:
+      - name: call_openai
+        doc: Shared helper to send prompts to the OpenAI Chat Completions API and return the response text.
+        method: code/openai_call.py
+        inputs:
+          - name: prompt
+            value: str
+            doc: User prompt to send to the model.
+          - name: system_message
+            value: You are an expert ML engineer specializing in tabular data preprocessing.
+            doc: System-level instruction for the model.
+          - name: model
+            value: gpt-4o
+            doc: OpenAI model name.
+        outputs:
+          value: str
+          doc: The model's response text.

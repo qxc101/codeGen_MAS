@@ -1,0 +1,92 @@
+- agent:
+    class_name: FeatureEngineerAgent
+    doc: Creates new features (row-level aggregations) and selects the most important features to reduce dimensionality.
+
+    attributes:
+      - name: selected_features
+        type: list
+        value: null
+        doc: List of selected feature column names.
+      - name: top_k
+        type: int
+        value: 500
+        doc: Number of top features to retain.
+
+    methods:
+      - name: create_aggregate_features
+        doc: Add row-level statistical aggregation features (sum, mean, std, min, max, median, nonzero_count, skew, kurtosis) to train and test.
+        inputs:
+          - name: train_df
+            value: pd.DataFrame
+            doc: Training DataFrame.
+          - name: test_df
+            value: pd.DataFrame
+            doc: Test DataFrame.
+        outputs:
+          value: tuple
+          doc: (train_with_aggregates, test_with_aggregates)
+        logic:
+          code: code/create_aggregate_features.py
+        test:
+          constraints: []
+
+      - name: select_top_features
+        doc: Select the top-k most important features using LightGBM importance (or variance-based fallback).
+        inputs:
+          - name: train_df
+            value: pd.DataFrame
+            doc: Training DataFrame with target.
+          - name: target_col
+            value: target
+            doc: Name of the target column.
+          - name: top_k
+            value: 500
+            doc: Number of features to keep.
+        outputs:
+          value: list
+          doc: List of selected feature column names.
+        logic:
+          code: code/select_top_features.py
+        test:
+          constraints: []
+
+      - name: suggest_features
+        doc: Use OpenAI API to propose high-impact feature engineering ideas based on the data profile and top features.
+        inputs:
+          - name: summary
+            value: dict
+            doc: Data summary statistics.
+          - name: current_feature_count
+            value: 0
+            doc: Number of features after preprocessing.
+          - name: top_feature_names
+            value: null
+            doc: Names of the top-k most important features (for context).
+          - name: task_description
+            value: ""
+            doc: The user's task description.
+        outputs:
+          value: str
+          doc: LLM-generated feature engineering suggestions.
+        logic:
+          code: code/suggest_features.py
+        test:
+          constraints: []
+
+    helpers:
+      - name: call_openai
+        doc: Shared helper to send prompts to the OpenAI Chat Completions API and return the response text.
+        method: code/openai_call.py
+        inputs:
+          - name: prompt
+            value: str
+            doc: User prompt to send to the model.
+          - name: system_message
+            value: You are a Kaggle grandmaster specializing in tabular feature engineering.
+            doc: System-level instruction for the model.
+          - name: model
+            value: gpt-4o
+            doc: OpenAI model name.
+        outputs:
+          value: str
+          doc: The model's response text.

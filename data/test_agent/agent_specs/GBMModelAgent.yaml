@@ -1,0 +1,54 @@
+- agent:
+    class_name: GBMModelAgent
+    doc: Trains a LightGBM gradient-boosting regressor with K-Fold cross-validation for strong predictive performance.
+
+    attributes:
+      - name: models
+        type: list
+        value: null
+        doc: List of trained LightGBM models (one per fold).
+      - name: oof_predictions
+        type: np.ndarray
+        value: null
+        doc: Out-of-fold predictions from cross-validation.
+      - name: cv_rmsle
+        type: float
+        value: null
+        doc: Mean cross-validation RMSLE.
+      - name: params
+        type: dict
+        value: null
+        doc: LightGBM hyperparameters.
+
+    methods:
+      - name: train_lightgbm
+        doc: Train LightGBM with K-Fold CV using early stopping and return list of models, OOF predictions, and mean RMSLE.
+        inputs:
+          - name: train_df
+            value: pd.DataFrame
+            doc: Training DataFrame (target should be log-transformed).
+          - name: feature_cols
+            value: list
+            doc: List of feature column names.
+          - name: target_col
+            value: target
+            doc: Name of the target column.
+          - name: n_splits
+            value: 5
+            doc: Number of CV folds.
+          - name: params
+            value: null
+            doc: LightGBM parameters dict (defaults provided if null).
+        outputs:
+          value: tuple
+          doc: (list_of_models, oof_predictions, mean_rmsle)
+        logic:
+          code: code/train_lightgbm.py
+        test:
+          constraints:
+            - name: rmsle_reasonable
+              value: 2.0
+              check: code/check_rmsle_threshold.py
+              doc: LightGBM RMSLE should be below 2.0.
+
+    helpers: []

@@ -1,0 +1,150 @@
+- agent:
+    class_name: EvaluationAgent
+    doc: Computes RMSLE evaluation metrics, generates predictions on the test set, and saves submission CSV.
+
+    attributes:
+      - name: rmsle_score
+        type: float
+        value: null
+        doc: Computed RMSLE score.
+      - name: predictions
+        type: np.ndarray
+        value: null
+        doc: Final predictions on the test set.
+      - name: submission_path
+        type: str
+        value: null
+        doc: Path to the saved submission CSV.
+
+    methods:
+      - name: compute_rmsle
+        doc: Compute Root Mean Squared Logarithmic Error between true and predicted values.
+        inputs:
+          - name: y_true
+            value: np.ndarray
+            doc: Ground truth values (original scale).
+          - name: y_pred
+            value: np.ndarray
+            doc: Predicted values (original scale).
+        outputs:
+          value: float
+          doc: RMSLE score.
+        logic:
+          code: code/compute_rmsle.py
+        test:
+          constraints:
+            - name: rmsle_non_negative
+              value: 0.0
+              check: rmsle_value >= 0
+              doc: RMSLE must be non-negative.
+
+      - name: predict_test
+        doc: Generate averaged predictions from multiple models on the test set, with optional inverse log transform.
+        inputs:
+          - name: models
+            value: list
+            doc: List of trained models with .predict() method.
+          - name: test_df
+            value: pd.DataFrame
+            doc: Test DataFrame.
+          - name: feature_cols
+            value: list
+            doc: Feature column names.
+          - name: inverse_log
+            value: true
+            doc: Whether to apply expm1 to convert from log-space.
+        outputs:
+          value: np.ndarray
+          doc: Final predictions array (original scale).
+        logic:
+          code: code/predict_test.py
+        test:
+          constraints:
+            - name: predictions_match_test
+              value: true
+              check: code/check_predictions_shape.py
+              doc: Predictions length must match test set length.
+            - name: no_negatives
+              value: true
+              check: code/check_no_negative_predictions.py
+              doc: Predictions must be non-negative.
+
+      - name: save_submission
+        doc: Save predictions alongside IDs to a submission-ready CSV file.
+        inputs:
+          - name: test_df
+            value: pd.DataFrame
+            doc: Test DataFrame with ID column.
+          - name: predictions
+            value: np.ndarray
+            doc: Predicted target values.
+          - name: output_path
+            value: /home/qxc19/projects/MAS/data/test_agent/submission.csv
+            doc: Output CSV file path.
+        outputs:
+          value: str
+          doc: Path to the saved submission CSV.
+        logic:
+          code: code/save_submission.py
+        test:
+          constraints:
+            - name: valid_submission
+              value: true
+              check: code/check_submission_csv.py
+              doc: Submission CSV must have ID and target columns with correct row count.
+
+      - name: interpret_results
+        doc: Use OpenAI API to interpret modeling results (baseline vs strong model), analyze fold variance, and recommend next steps.
+        inputs:
+          - name: baseline_rmsle
+            value: 0.0
+            doc: CV RMSLE from the baseline model.
+          - name: gbm_rmsle
+            value: 0.0
+            doc: CV RMSLE from the gradient boosting model.
+          - name: baseline_name
+            value: Ridge
+            doc: Name of the baseline model.
+          - name: gbm_name
+            value: LightGBM
+            doc: Name of the strong model.
+          - name: n_features
+            value: 0
+            doc: Number of features used.
+          - name: n_train
+            value: 0
+            doc: Number of training samples.
+          - name: n_test
+            value: 0
+            doc: Number of test samples.
+          - name: fold_scores
+            value: null
+            doc: Per-fold RMSLE scores from the best model.
+          - name: task_description
+            value: ""
+            doc: The user's task description.
+        outputs:
+          value: str
+          doc: LLM-generated analysis report with interpretation and recommendations.
+        logic:
+          code: code/interpret_results.py
+        test:
+          constraints: []
+
+    helpers:
+      - name: call_openai
+        doc: Shared helper to send prompts to the OpenAI Chat Completions API and return the response text.
+        method: code/openai_call.py
+        inputs:
+          - name: prompt
+            value: str
+            doc: User prompt to send to the model.
+          - name: system_message
+            value: You are a senior data scientist writing an analysis report.
+            doc: System-level instruction for the model.
+          - name: model
+            value: gpt-4o
+            doc: OpenAI model name.
+        outputs:
+          value: str
+          doc: The model's response text.

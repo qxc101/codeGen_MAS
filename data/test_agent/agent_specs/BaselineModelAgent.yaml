@@ -1,0 +1,76 @@
+- agent:
+    class_name: BaselineModelAgent
+    doc: Trains a Ridge regression baseline model with K-Fold cross-validation and reports RMSLE.
+
+    attributes:
+      - name: model
+        type: sklearn.linear_model.Ridge
+        value: null
+        doc: Trained Ridge regression model (refit on full data).
+      - name: oof_predictions
+        type: np.ndarray
+        value: null
+        doc: Out-of-fold predictions from cross-validation.
+      - name: cv_rmsle
+        type: float
+        value: null
+        doc: Mean cross-validation RMSLE.
+
+    methods:
+      - name: train_ridge_baseline
+        doc: Train a Ridge regression model with K-Fold cross-validation and return the model, OOF predictions, and mean RMSLE.
+        inputs:
+          - name: train_df
+            value: pd.DataFrame
+            doc: Training DataFrame (target should be log-transformed).
+          - name: feature_cols
+            value: list
+            doc: List of feature column names.
+          - name: target_col
+            value: target
+            doc: Name of the target column.
+          - name: alpha
+            value: 1.0
+            doc: Ridge regularization strength.
+          - name: n_splits
+            value: 5
+            doc: Number of CV folds.
+        outputs:
+          value: tuple
+          doc: (trained_model, oof_predictions, mean_rmsle)
+        logic:
+          code: code/train_ridge_baseline.py
+        test:
+          constraints:
+            - name: rmsle_reasonable
+              value: 2.0
+              check: code/check_rmsle_threshold.py
+              doc: Baseline RMSLE should be below 2.0 as a sanity check.
+
+      - name: cross_validate
+        doc: Generic K-Fold cross-validation driver that works with any sklearn-compatible model factory.
+        inputs:
+          - name: train_df
+            value: pd.DataFrame
+            doc: Training DataFrame.
+          - name: feature_cols
+            value: list
+            doc: Feature column names.
+          - name: target_col
+            value: target
+            doc: Target column name.
+          - name: model_factory
+            value: callable
+            doc: Function returning a fresh model instance.
+          - name: n_splits
+            value: 5
+            doc: Number of CV folds.
+        outputs:
+          value: tuple
+          doc: (oof_predictions, per_fold_scores, mean_rmsle)
+        logic:
+          code: code/cross_validate.py
+        test:
+          constraints: []
+
+    helpers: []

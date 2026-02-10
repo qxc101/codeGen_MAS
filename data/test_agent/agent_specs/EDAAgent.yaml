@@ -1,0 +1,84 @@
+- agent:
+    class_name: EDAAgent
+    doc: Performs exploratory data analysis including summary statistics and sparsity detection.
+
+    attributes:
+      - name: summary
+        type: dict
+        value: null
+        doc: Dictionary of summary statistics.
+      - name: sparse_cols
+        type: list
+        value: null
+        doc: List of highly sparse column names.
+      - name: sparsity_stats
+        type: dict
+        value: null
+        doc: Sparsity statistics dictionary.
+
+    methods:
+      - name: summarize_data
+        doc: Generate summary statistics for a DataFrame including shape, dtypes, missing percentage, zero percentage, and target distribution.
+        inputs:
+          - name: df
+            value: pd.DataFrame
+            doc: Input DataFrame to analyze.
+        outputs:
+          value: dict
+          doc: Summary statistics dictionary.
+        logic:
+          code: code/summarize_data.py
+        test:
+          constraints: []
+
+      - name: detect_sparsity
+        doc: Identify columns where the fraction of zeros exceeds a given threshold.
+        inputs:
+          - name: df
+            value: pd.DataFrame
+            doc: Input DataFrame.
+          - name: threshold
+            value: 0.99
+            doc: Zero fraction threshold above which column is considered sparse.
+        outputs:
+          value: tuple
+          doc: Tuple of (sparse_column_names, sparsity_stats_dict).
+        logic:
+          code: code/detect_sparsity.py
+        test:
+          constraints: []
+
+      - name: interpret_data_summary
+        doc: Use OpenAI API to interpret the data summary statistics and suggest actionable preprocessing and modeling recommendations.
+        inputs:
+          - name: summary
+            value: dict
+            doc: Output of summarize_data() containing shape, dtypes, missing, zero, and target stats.
+          - name: task_description
+            value: ""
+            doc: The user's task description for additional context.
+        outputs:
+          value: str
+          doc: LLM-generated interpretation with actionable recommendations.
+        logic:
+          code: code/interpret_data_summary.py
+        test:
+          constraints: []
+
+    helpers:
+      - name: call_openai
+        doc: Shared helper to send prompts to the OpenAI Chat Completions API and return the response text.
+        method: code/openai_call.py
+        inputs:
+          - name: prompt
+            value: str
+            doc: User prompt to send to the model.
+          - name: system_message
+            value: You are an expert data scientist assistant.
+            doc: System-level instruction for the model.
+          - name: model
+            value: gpt-4o
+            doc: OpenAI model name.
+        outputs:
+          value: str
+          doc: The model's response text.

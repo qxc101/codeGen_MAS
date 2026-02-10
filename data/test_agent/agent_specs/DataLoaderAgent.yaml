@@ -1,0 +1,60 @@
+- agent:
+    class_name: DataLoaderAgent
+    doc: Responsible for loading the training and test CSV files into pandas DataFrames.
+
+    attributes:
+      - name: train_path
+        type: str
+        value: /home/qxc19/projects/MAS/data/train.csv
+        doc: File path to the training CSV.
+      - name: test_path
+        type: str
+        value: /home/qxc19/projects/MAS/data/test.csv
+        doc: File path to the test/eval CSV.
+      - name: train_df
+        type: pd.DataFrame
+        value: null
+        doc: Loaded training DataFrame.
+      - name: test_df
+        type: pd.DataFrame
+        value: null
+        doc: Loaded test DataFrame.
+
+    methods:
+      - name: load_train_data
+        doc: Read the training CSV file and return a DataFrame with ID, target, and feature columns.
+        inputs:
+          - name: train_path
+            value: /home/qxc19/projects/MAS/data/train.csv
+            doc: File path to the training CSV.
+        outputs:
+          value: pd.DataFrame
+          doc: Training DataFrame.
+        logic:
+          code: code/load_train_data.py
+        test:
+          constraints:
+            - name: train_not_empty
+              value: true
+              check: len(df) > 0
+              doc: Training data must have at least one row.
+
+      - name: load_test_data
+        doc: Read the test CSV file and return a DataFrame with ID and feature columns.
+        inputs:
+          - name: test_path
+            value: /home/qxc19/projects/MAS/data/test.csv
+            doc: File path to the test CSV.
+        outputs:
+          value: pd.DataFrame
+          doc: Test DataFrame.
+        logic:
+          code: code/load_test_data.py
+        test:
+          constraints:
+            - name: test_not_empty
+              value: true
+              check: len(df) > 0
+              doc: Test data must have at least one row.
+
+    helpers: []
